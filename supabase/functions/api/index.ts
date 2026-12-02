@@ -701,6 +701,20 @@ async function verifCheckDone(me: any, mois: string) {
     await sb.from("verif_mois").update({ complete_at: null }).eq("mois", mois);
   }
 }
+// Les lignes du mois sont prêtes (tâche du 1er du mois) : on prévient l'intendant, qui vérifie les dates, et on le note dans le journal.
+async function verifPush(mois: string) {
+  if (!/^\d{4}-\d{2}$/.test(mois)) throw new E("bad");
+  const { data: rows } = await sb.from("verif_dates").select("statut").eq("mois", mois);
+  const left = (rows || []).filter((r: any) => r.statut !== "valide").length;
+  const ids = await bricoIds();
+  if (!left || !ids.length) return { sent: 0, restant: left };
+  const { data: subs } = await sb.from("push_subs").select("id").in("staff_id", ids);
+  const sent = (subs || []).length;
+  if (!sent) return { sent: 0, restant: left };
+  await pushTo(ids, { title: `🗓️ Dates de ${moisFr(mois)} à vérifier`, body: `${left} personne${left > 1 ? "s" : ""} à valider avant la facture. Ouvre « Dates à vérifier ».`, tag: "verif", sheet: "verif" } as any);
+  await sb.from("verif_log").insert({ mois, by_label: "Claude", action: "Intendant prévenu", cible: moisFr(mois), details: `${left} à vérifier · notification envoyée` });
+  return { sent, restant: left };
+}
 // Une date corrigée dans la vérification corrige aussi l'arrivée ou le départ dans le registre (avec trace dans le journal).
 async function verifSyncRegistre(me: any, l: any, raison: string) {
   if (!l.occupant_id || l.absent) return "";
@@ -1263,6 +1277,7 @@ async function handle(req: Request) {
     if (body.kind === "transcribe") return await transcribeBatch();
     if (body.kind === "chorus_sync") return await chorusCron();
     if (body.kind === "courrier_push") return await courrierPush();
+    if (body.kind === "verif_push") return await verifPush(String(body.mois || ""));
     if (body.kind === "courrier_chorus_pdf") return await cw(courrierChorusPdf(body));
     // Relecture des mouvements bancaires à la demande (export pour la comptabilité).
     if (body.kind === "bank_tx_sync") return { tx: await bankTxSync({ from: body.from ? String(body.from) : undefined }) };

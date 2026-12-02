@@ -241,7 +241,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 20000);
 // Mise à jour : l'appli compare sa version à celle qui est en ligne (à l'ouverture, au retour sur l'appli, puis toutes les 5 minutes).
 // Si une version plus récente existe, elle se recharge toute seule quand personne n'est en train d'écrire ; sinon un bandeau le propose.
-const APP_V = 'v81';
+const APP_V = 'v82';
 async function onlineVersion() {
   const r = await fetch('sw.js?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error('net');
   const m = (await r.text()).match(/VERSION = '([^']+)'/); return m ? m[1] : null;
@@ -275,7 +275,7 @@ setTimeout(checkUpdate, 3000); setInterval(() => { if (document.visibilityState 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
-  navigator.serviceWorker.addEventListener('message', (e) => { if (!e.data) return; if (e.data.type === 'refresh') refresh(); if (e.data.type === 'open' && e.data.conv) openConvWhenReady(e.data.conv); if (e.data.type === 'open' && e.data.point) refresh(true).then(() => pointSheet(e.data.point, true)); if (e.data.type === 'open' && e.data.sheet === 'courrier') refresh(true).then(() => { if (S.courrier) courrierSheet(); }); });
+  navigator.serviceWorker.addEventListener('message', (e) => { if (!e.data) return; if (e.data.type === 'refresh') refresh(); if (e.data.type === 'open' && e.data.conv) openConvWhenReady(e.data.conv); if (e.data.type === 'open' && e.data.point) refresh(true).then(() => pointSheet(e.data.point, true)); if (e.data.type === 'open' && e.data.sheet === 'courrier') refresh(true).then(() => { if (S.courrier) courrierSheet(); }); if (e.data.type === 'open' && e.data.sheet === 'verif') refresh(true).then(() => { if (seeVerif()) A.go({ k: 'verif' }); }); });
 }
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); S.installEvt = e; if (S.sheet === 'onboard') onboardSheet(); });
 
@@ -2267,8 +2267,9 @@ const VGRP = {
   pari_arc: { t: 'PARI · Archange', s: 'Nuits et petits déjeuners' },
   eai: { t: 'EAI · Archange', s: 'Nuits' },
 };
-// Vacances scolaires (repas du midi pris en semaine pendant les vacances) : à compléter chaque année.
-const VACANCES = [['2026-10-17', '2026-11-01']];
+// Vacances scolaires de la zone B, académie d'Orléans-Tours (repas du midi pris en semaine pendant les vacances) : à compléter chaque année.
+// Du samedi de sortie au dimanche avant la reprise. 2026-2027 : Toussaint, Noël, hiver, printemps, été (source : service-public.gouv.fr).
+const VACANCES = [['2026-10-17', '2026-11-01'], ['2026-12-19', '2027-01-03'], ['2027-02-20', '2027-03-07'], ['2027-04-17', '2027-05-02'], ['2027-07-03', '2027-08-31']];
 const MOIS_L = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const moisLabel = (m) => m ? `${MOIS_L[Number(m.slice(5, 7)) - 1]} ${m.slice(0, 4)}` : '';
 const vMonthEnd = (m) => { const [y, mo] = m.split('-').map(Number); return `${m}-${String(new Date(y, mo, 0).getDate()).padStart(2, '0')}`; };
@@ -3497,7 +3498,8 @@ function openConvWhenReady(conv) {
   const pm = location.hash.match(/[#&]pt=(jour|semaine)/); const openP = pm ? pm[1] : null;
   const bm = location.hash.match(/[#&]banque=(\w+)/); const bankRes = bm ? bm[1] : null;
   const openCr = /[#&]courrier\b/.test(location.hash);
-  if (S.secret && (readHashCode() || openC || openP || bankRes || openCr)) history.replaceState(null, '', location.pathname);
+  const openVf = /[#&]verif\b/.test(location.hash);
+  if (S.secret && (readHashCode() || openC || openP || bankRes || openCr || openVf)) history.replaceState(null, '', location.pathname);
   render();
   if (S.secret) {
     await refresh(true);
@@ -3505,6 +3507,7 @@ function openConvWhenReady(conv) {
     if (S.loaded && openC) threadSheet(openC, true);
     if (S.loaded && openP && isMgr()) pointSheet(openP, true);
     if (S.loaded && openCr && S.courrier) courrierSheet();
+    if (S.loaded && openVf && seeVerif()) A.go({ k: 'verif' });
     if (S.loaded && bankRes) { toast({ ok: 'Comptes reliés ✅', refus: 'Accord refusé à la banque.', expire: 'Lien expiré, recommence.', erreur: 'La liaison n’a pas abouti, réessaie.' }[bankRes] || ''); if (S.banque) bankSheet(); }
   }
 })();

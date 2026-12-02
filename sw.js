@@ -1,5 +1,5 @@
 // Service worker : coquille hors-ligne + notifications.
-const VERSION = 'v81';
+const VERSION = 'v82';
 const SHELL = ['./', './index.html', './app.js', './plus.js', './travaux.js', './travaux3d.js', './vue3d.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/badge-96.png', './img/archange.jpg', './img/paris.jpg', './img/chateau.jpg'];
 
 self.addEventListener('install', (e) => {
@@ -40,6 +40,6 @@ self.addEventListener('notificationclick', (e) => {
     const cs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const conv = e.notification.data && e.notification.data.conv, point = e.notification.data && e.notification.data.point, sheet = e.notification.data && e.notification.data.sheet;
     for (const c of cs) { if ('focus' in c) { c.postMessage(conv ? { type: 'open', conv } : (point ? { type: 'open', point } : (sheet ? { type: 'open', sheet } : { type: 'refresh' }))); return c.focus(); } }
-    return self.clients.openWindow(conv ? './#c=' + encodeURIComponent(conv) : (point ? './#pt=' + point : (sheet === 'courrier' ? './#courrier' : './')));
+    return self.clients.openWindow(conv ? './#c=' + encodeURIComponent(conv) : (point ? './#pt=' + point : (sheet === 'courrier' ? './#courrier' : (sheet === 'verif' ? './#verif' : './'))));
   })());
 });
