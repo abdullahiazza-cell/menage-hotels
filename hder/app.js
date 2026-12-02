@@ -689,6 +689,13 @@ function Home({ st, cur, go, api }) {
           <div className="stack-s">${ids.map(id => { const p = textOf(id, cur.g); return html`<div key=${id} className="row" style=${{ justifyContent: 'space-between' }}><span style=${{ fontWeight: 700 }}>${p.lat}</span><${Stars} n=${cur.stars[id] || 0}/></div>`; })}</div>
           <button type="button" className="btn block" onClick=${() => go('kit', { mode: 'echo', ids })}>Réviser maintenant</button>
         </section>`}
+      <section className="card" aria-label="Horouf, pour lire les lettres arabes">
+        <div className="node" style=${{ padding: 0 }}>
+          <img src="../horouf/icons/icon-192.png" alt="" width="44" height="44" style=${{ borderRadius: '12px', display: 'block' }}/>
+          <div><div className="node-t">Lire les lettres arabes</div><div className="small muted">Avec Horouf, 2 minutes par jour.</div></div>
+          <a className="btn sm" href="../horouf/">Ouvrir</a>
+        </div>
+      </section>
       <section className="card sec" aria-label="Ton parcours">
         <div className="sec-h"><h2>Ton parcours</h2><span className="small muted">${cur.track === 'ados' ? 'Parcours ados' : 'Parcours adultes'}</span></div>
         <div className="path">

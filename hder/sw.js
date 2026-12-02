@@ -1,8 +1,8 @@
 // Hder ! : service worker. Coquille réseau d'abord (mises à jour), sons et bibliothèques en cache d'abord (hors-ligne).
-const VERSION = 'hder-20261108-1943';
+const VERSION = 'hder-20261202-2030';
 const AUDIO = 'hder-audio-v1';
 const LIBS = 'hder-libs-v1';
-const SHELL = ['./', './index.html', './app.js?v=20261108-1943', './data.js?v=20261108-1943', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const SHELL = ['./', './index.html', './app.js?v=20261202-2030', './data.js?v=20261202-2030', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
